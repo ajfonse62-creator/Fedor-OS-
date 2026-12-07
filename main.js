@@ -1,5 +1,5 @@
 const { app, BrowserWindow, ipcMain, dialog, shell } = require('electron');
-const { execSync } = require('child_process');
+const { exec } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 
@@ -68,40 +68,48 @@ app.whenReady().then(() => {
   });
 });
 
-// Чтение реальных дисков, USB-флешек и их объёма памяти в ГБ
+// Асинхронное чтение дисков, USB-флешек и их объёма памяти (без зависаний)
 ipcMain.handle('get-drives', () => {
-  try {
-    if (process.platform === 'win32') {
-      const cmd = 'powershell -NoProfile -Command "Get-CimInstance Win32_LogicalDisk | Select-Object DeviceID,VolumeName,DriveType,Size,FreeSpace | ConvertTo-Json"';
-      const out = execSync(cmd, { encoding: 'utf8' });
-      const parsed = JSON.parse(out);
-      const list = Array.isArray(parsed) ? parsed : [parsed];
-
-      return list.filter(d => d && d.DeviceID).map(d => {
-        const sizeBytes = Number(d.Size) || 0;
-        const freeBytes = Number(d.FreeSpace) || 0;
-        const totalGB = (sizeBytes / (1024 ** 3)).toFixed(1);
-        const freeGB = (freeBytes / (1024 ** 3)).toFixed(1);
-        const percent = sizeBytes > 0 ? Math.round(((sizeBytes - freeBytes) / sizeBytes) * 100) : 0;
-
-        return {
-          letter: d.DeviceID,
-          name: d.VolumeName || (d.DriveType === 2 ? 'USB Флешка' : 'Локальный диск'),
-          isUsb: d.DriveType === 2,
-          totalGB,
-          freeGB,
-          percent
-        };
-      });
+  return new Promise((resolve) => {
+    if (process.platform !== 'win32') {
+      return resolve([{ letter: 'C:', name: 'FEDOR / OS System', isUsb: false, totalGB: '256.0', freeGB: '214.8', percent: 16 }]);
     }
-  } catch (e) {}
-  return [{ letter: 'C:', name: 'FEDOR / OS System', isUsb: false, totalGB: '256.0', freeGB: '214.8', percent: 16 }];
+
+    const cmd = 'powershell -NoProfile -Command "Get-CimInstance Win32_LogicalDisk | Select-Object DeviceID,VolumeName,DriveType,Size,FreeSpace | ConvertTo-Json"';
+    exec(cmd, { encoding: 'utf8' }, (err, out) => {
+      if (err || !out) {
+        return resolve([{ letter: 'C:', name: 'FEDOR / OS System', isUsb: false, totalGB: '256.0', freeGB: '214.8', percent: 16 }]);
+      }
+      try {
+        const parsed = JSON.parse(out);
+        const list = Array.isArray(parsed) ? parsed : [parsed];
+        resolve(list.filter(d => d && d.DeviceID).map(d => {
+          const sizeBytes = Number(d.Size) || 0;
+          const freeBytes = Number(d.FreeSpace) || 0;
+          const totalGB = (sizeBytes / (1024 ** 3)).toFixed(1);
+          const freeGB = (freeBytes / (1024 ** 3)).toFixed(1);
+          const percent = sizeBytes > 0 ? Math.round(((sizeBytes - freeBytes) / sizeBytes) * 100) : 0;
+
+          return {
+            letter: d.DeviceID,
+            name: d.VolumeName || (d.DriveType === 2 ? 'USB Флешка' : 'Локальный диск'),
+            isUsb: d.DriveType === 2,
+            totalGB,
+            freeGB,
+            percent
+          };
+        }));
+      } catch (e) {
+        resolve([{ letter: 'C:', name: 'FEDOR / OS System', isUsb: false, totalGB: '256.0', freeGB: '214.8', percent: 16 }]);
+      }
+    });
+  });
 });
 
 // Чтение реальных папок и файлов на диске C: или на USB-флешке
-ipcMain.handle('read-dir', (event, dirPath) => {
+ipcMain.handle('read-dir', async (event, dirPath) => {
   try {
-    const items = fs.readdirSync(dirPath, { withFileTypes: true });
+    const items = await fs.promises.readdir(dirPath, { withFileTypes: true });
     return items.map(item => ({
       name: item.name,
       isDir: item.isDirectory(),
@@ -113,9 +121,9 @@ ipcMain.handle('read-dir', (event, dirPath) => {
 });
 
 // Чтение текстового файла для открытия в Word или Код-Студии FEDOR / OS
-ipcMain.handle('read-file-content', (event, filePath) => {
+ipcMain.handle('read-file-content', async (event, filePath) => {
   try {
-    return fs.readFileSync(filePath, 'utf8');
+    return await fs.promises.readFile(filePath, 'utf8');
   } catch (e) {
     return null;
   }
