@@ -1,0 +1,1354 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <title>FEDOR / OS — Фёдор Оз</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; }
+    body, html {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      font-family: 'Segoe UI', Tahoma, sans-serif;
+      overflow: hidden; background-size: cover; background-position: center;
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 55%, #0284c7 100%);
+      color: #fff;
+    }
+
+    .overlay-screen {
+      position: fixed; inset: 0; background: #ffffff; color: #000;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      z-index: 60000; transition: opacity 0.4s ease;
+    }
+    .fedor-logo-svg { width: 420px; max-width: 90vw; height: auto; }
+    .loader-bar { width: 280px; height: 10px; background: #e2e8f0; border: 2px solid #000; border-radius: 6px; margin-top: 14px; overflow: hidden; }
+    .loader-fill { width: 0%; height: 100%; background: #facc15; animation: load 1.2s forwards; }
+    @keyframes load { to { width: 100%; } }
+
+    .lock-box {
+      margin-top: 16px; display: flex; gap: 8px; align-items: center;
+      background: #f1f5f9; padding: 12px 18px; border-radius: 12px; border: 2px solid #000;
+    }
+    .lock-input { padding: 8px 12px; font-size: 15px; border: 2px solid #94a3b8; border-radius: 8px; outline: none; }
+    #mac-topbar {
+      display: flex; height: 28px; background: rgba(15, 23, 42, 0.9); color: #f8fafc;
+      padding: 0 14px; font-size: 12px; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid rgba(255,255,255,0.18);
+    }
+
+    #desktop { position: relative; width: 100%; height: calc(100% - 76px); padding: 12px; }
+    .icons-grid {
+      display: grid; grid-auto-flow: column;
+      grid-template-rows: repeat(auto-fill, 82px);
+      gap: 8px; width: fit-content; height: 100%; position: relative; z-index: 2;
+    }
+    .icon {
+      width: 90px; display: flex; flex-direction: column; align-items: center;
+      padding: 5px 4px; border-radius: 8px; text-align: center; cursor: pointer;
+    }
+    .icon:hover { background: rgba(255, 255, 255, 0.22); }
+    .icon-img {
+      width: 40px; height: 40px; border-radius: 10px;
+      background: rgba(15, 23, 42, 0.85);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px; font-weight: bold; margin-bottom: 4px;
+      border: 1px solid rgba(56, 189, 248, 0.5);
+    }
+    .icon span { font-size: 11px; text-shadow: 0 1px 3px #000; font-weight: 500; word-break: break-word; }
+
+    .center-art {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      pointer-events: none; opacity: 0.92; text-align: center;
+      background: rgba(255, 255, 255, 0.92); padding: 16px 26px;
+      border-radius: 20px; border: 3px solid #000; box-shadow: 0 12px 30px rgba(0,0,0,0.4);
+    }
+    .window {
+      position: absolute; top: 30px; left: 200px;
+      width: 720px; height: 460px;
+      background: #f8fafc; color: #0f172a;
+      border-radius: 10px; box-shadow: 0 18px 45px rgba(0,0,0,0.65);
+      display: none; flex-direction: column; overflow: hidden;
+      border: 2px solid #38bdf8; z-index: 20;
+    }
+    .window.maximized {
+      top: 0 !important; left: 0 !important;
+      width: 100% !important; height: 100% !important;
+      border-radius: 0; border: none;
+    }
+    .win-header {
+      background: #0f172a; color: #fff; padding: 7px 12px;
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 13px; font-weight: 600; cursor: move;
+    }
+    .win-controls { display: flex; gap: 6px; }
+    .win-controls button {
+      border: none; color: #fff; width: 26px; height: 22px;
+      border-radius: 4px; font-weight: bold; cursor: pointer; font-size: 12px;
+    }
+    .btn-min { background: #eab308; color: #000 !important; }
+    .btn-max { background: #0284c7; }
+    .btn-cls { background: #ef4444; }
+    .win-body { padding: 14px; flex: 1; user-select: text; overflow: auto; }
+
+    .btn {
+      background: #0284c7; color: #fff; border: none; cursor: pointer;
+      padding: 6px 11px; border-radius: 5px; font-size: 12px; margin: 2px 3px 2px 0;
+    }
+    .btn:hover { background: #0369a1; }
+    .btn-red { background: #dc2626; }
+    .btn-green { background: #16a34a; }
+
+    #start-menu {
+      position: fixed; bottom: 52px; left: 10px; width: 390px; max-height: 500px;
+      background: rgba(15, 23, 42, 0.96); backdrop-filter: blur(12px);
+      border: 2px solid #38bdf8; border-radius: 12px; padding: 14px;
+      display: none; flex-direction: column; z-index: 45000;
+      box-shadow: 0 15px 40px rgba(0,0,0,0.7);
+    }
+    .start-search {
+      width: 100%; padding: 8px 12px; border-radius: 8px; border: 1px solid #38bdf8;
+      background: #1e293b; color: #fff; font-size: 14px; margin-bottom: 10px; outline: none;
+    }
+    .start-apps-list {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; overflow-y: auto; max-height: 330px;
+    }
+    .start-app-item {
+      background: rgba(255,255,255,0.08); padding: 10px 6px; border-radius: 8px;
+      text-align: center; cursor: pointer; font-size: 12px;
+    }
+    .start-app-item:hover { background: #0284c7; }
+    .start-footer {
+      margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.15);
+      display: flex; justify-content: space-between;
+    }
+
+    #toast-notify {
+      position: fixed; bottom: 58px; right: 16px; width: 330px;
+      background: #0f172a; color: #fff; border-left: 5px solid #facc15;
+      padding: 12px 16px; border-radius: 8px; box-shadow: 0 10px 25px rgba(0,0,0,0.6);
+      display: none; z-index: 48000; font-size: 13px;
+    }
+
+    .drive-card, .store-card {
+      background: #fff; border: 1px solid #cbd5e1; border-radius: 8px;
+      padding: 10px 14px; margin-bottom: 8px; color: #0f172a;
+    }
+    .store-card { display: flex; justify-content: space-between; align-items: center; }
+    .drive-bar-bg { width: 100%; height: 10px; background: #e2e8f0; border-radius: 5px; margin-top: 6px; overflow: hidden; }
+    .drive-bar-fill { height: 100%; background: #0284c7; }
+    .drive-bar-fill.usb { background: #f59e0b; }
+    #context-menu {
+      position: fixed; display: none; width: 245px; background: #f8fafc; color: #0f172a;
+      border-radius: 8px; box-shadow: 0 10px 25px rgba(0,0,0,0.45);
+      border: 1px solid #cbd5e1; padding: 6px 0; z-index: 46000; font-size: 13px;
+    }
+    .ctx-item { padding: 7px 14px; display: flex; align-items: center; gap: 8px; cursor: pointer; }
+    .ctx-item:hover { background: #e0f2fe; color: #0284c7; }
+    .ctx-sep { height: 1px; background: #e2e8f0; margin: 4px 0; }
+
+    .office-ribbon { background: #e2e8f0; padding: 6px 10px; border-bottom: 1px solid #cbd5e1; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+    .word-page { width: 100%; height: calc(100% - 45px); background: #fff; color: #000; border: 1px solid #cbd5e1; padding: 20px; outline: none; overflow-y: auto; font-size: 15px; }
+    .excel-table { width: 100%; border-collapse: collapse; background: #fff; color: #000; }
+    .excel-table th, .excel-table td { border: 1px solid #94a3b8; padding: 5px; text-align: center; font-size: 13px; }
+    .excel-table th { background: #dcfce7; color: #166534; }
+    .excel-table td input { width: 100%; border: none; outline: none; text-align: center; font-size: 13px; }
+    .ppt-slide { width: 100%; height: 270px; background: #fff; border: 2px solid #fdba74; border-radius: 8px; padding: 24px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+    .ppt-slide.fullscreen-show { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 99999; border: none; border-radius: 0; }
+
+    .mine-grid { display: grid; grid-template-columns: repeat(8, 34px); gap: 2px; background: #94a3b8; padding: 4px; width: fit-content; margin: 10px auto; }
+    .mine-cell { width: 34px; height: 34px; background: #cbd5e1; border: 2px outset #fff; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 15px; color: #000; cursor: pointer; }
+    .mine-cell.open { background: #e2e8f0; border: 1px solid #94a3b8; }
+
+    .browser-bar { display: flex; gap: 6px; padding: 8px; background: #e2e8f0; border-bottom: 1px solid #cbd5e1; align-items: center; }
+    .browser-url { flex: 1; padding: 6px 12px; border-radius: 16px; border: 1px solid #94a3b8; font-size: 13px; outline: none; }
+    .temple-tabs { background: #000080; padding: 6px; display: flex; flex-wrap: wrap; gap: 6px; border-bottom: 2px solid #55ffff; }
+    .t-btn { background: #00aaaa; color: #000; font-family: 'Courier New', monospace; font-weight: bold; border: 2px solid #fff; padding: 4px 9px; font-size: 12px; cursor: pointer; }
+    .t-btn.active { background: #ffff55; color: #000080; }
+    .file-row { display: flex; justify-content: space-between; align-items: center; background: #fff; color: #000; padding: 7px 12px; border: 1px solid #cbd5e1; border-radius: 6px; margin-bottom: 5px; cursor: pointer; }
+    .file-row:hover { background: #e0f2fe; }
+
+    #taskbar {
+      position: fixed; bottom: 0; left: 0; right: 0; height: 48px;
+      background: rgba(11, 19, 43, 0.96); border-top: 1px solid rgba(56, 189, 248, 0.4);
+      display: flex; align-items: center; justify-content: space-between; padding: 0 10px; z-index: 40000;
+    }
+    .task-left, .task-right { display: flex; align-items: center; gap: 6px; overflow-x: auto; }
+    .start-btn { background: #facc15; color: #000; font-weight: bold; border: 2px solid #000; padding: 6px 14px; border-radius: 8px; font-size: 13px; cursor: pointer; white-space: nowrap; }
+    .task-item { background: rgba(255,255,255,0.14); padding: 6px 10px; border-radius: 6px; font-size: 12px; cursor: pointer; white-space: nowrap; }
+    .task-item.minimized { border-bottom: 2px solid #facc15; opacity: 0.75; }
+  </style>
+</head>
+<body>
+
+  <div id="boot-screen" class="overlay-screen">
+    <svg class="fedor-logo-svg" viewBox="0 0 500 280">
+      <path d="M 190 120 L 245 100 L 245 122 L 195 140 Z" fill="#facc15" stroke="#000" stroke-width="4"/>
+      <circle cx="145" cy="125" r="48" fill="#facc15" stroke="#000" stroke-width="4"/>
+      <line x1="133" y1="102" x2="133" y2="122" stroke="#000" stroke-width="4" stroke-linecap="round"/>
+      <line x1="155" y1="102" x2="155" y2="122" stroke="#000" stroke-width="4" stroke-linecap="round"/>
+      <path d="M 120 142 Q 145 165 172 138" fill="none" stroke="#000" stroke-width="4" stroke-linecap="round"/>
+      <rect x="245" y="45" width="165" height="105" fill="#1d9bf0" stroke="#000" stroke-width="4"/>
+      <text x="260" y="82" font-family="Georgia, serif" font-size="28" font-weight="bold" fill="#000">Linux</text>
+      <path d="M 255 102 Q 295 88 335 88" fill="none" stroke="#facc15" stroke-width="7"/>
+      <ellipse cx="368" cy="112" rx="16" ry="22" fill="#000"/><ellipse cx="368" cy="115" rx="10" ry="15" fill="#fff"/>
+      <circle cx="368" cy="88" r="11" fill="#000"/>
+      <path d="M 55 235 Q 250 155 455 172" fill="none" stroke="#000" stroke-width="4" stroke-linecap="round"/>
+      <text x="155" y="242" font-family="Comic Sans MS, Chalkboard SE, sans-serif" font-size="44" font-weight="bold" fill="#facc15" stroke="#000" stroke-width="2.5">FEDOR / OS</text>
+    </svg>
+    <div class="loader-bar"><div class="loader-fill"></div></div>
+  </div>
+
+  <div id="lock-screen" class="overlay-screen" style="display:none; z-index:55000;">
+    <svg class="fedor-logo-svg" viewBox="0 0 500 280" style="width:360px;">
+      <path d="M 190 120 L 245 100 L 245 122 L 195 140 Z" fill="#facc15" stroke="#000" stroke-width="4"/>
+      <circle cx="145" cy="125" r="48" fill="#facc15" stroke="#000" stroke-width="4"/>
+      <line x1="133" y1="102" x2="133" y2="122" stroke="#000" stroke-width="4" stroke-linecap="round"/>
+      <line x1="155" y1="102" x2="155" y2="122" stroke="#000" stroke-width="4" stroke-linecap="round"/>
+      <path d="M 120 142 Q 145 165 172 138" fill="none" stroke="#000" stroke-width="4" stroke-linecap="round"/>
+      <rect x="245" y="45" width="165" height="105" fill="#1d9bf0" stroke="#000" stroke-width="4"/>
+      <text x="260" y="82" font-family="Georgia, serif" font-size="28" font-weight="bold" fill="#000">Linux</text>
+      <path d="M 255 102 Q 295 88 335 88" fill="none" stroke="#facc15" stroke-width="7"/>
+      <ellipse cx="368" cy="112" rx="16" ry="22" fill="#000"/><ellipse cx="368" cy="115" rx="10" ry="15" fill="#fff"/>
+      <circle cx="368" cy="88" r="11" fill="#000"/>
+      <path d="M 55 235 Q 250 155 455 172" fill="none" stroke="#000" stroke-width="4" stroke-linecap="round"/>
+      <text x="155" y="242" font-family="Comic Sans MS, Chalkboard SE, sans-serif" font-size="44" font-weight="bold" fill="#facc15" stroke="#000" stroke-width="2.5">FEDOR / OS</text>
+    </svg>
+    <div class="lock-box">
+      <span>🔒 Пароль:</span>
+      <input id="lock-pass-input" class="lock-input" type="password" placeholder="Введи пароль..." onkeydown="if(event.key==='Enter') unlockSystem()" />
+      <button class="btn btn-green" onclick="unlockSystem()">Войти</button>
+    </div>
+    <p id="lock-error" style="color:#dc2626; font-weight:bold; margin-top:8px;"></p>
+  </div>
+
+  <div id="toast-notify"></div>
+
+  <div id="mac-topbar">
+    <div>🙂 <b>FEDOR / OS</b> &nbsp; Диск C: & USB &nbsp; Магазин игр (DOOM) &nbsp; WPS & Office &nbsp; Урок</div>
+    <div id="mac-clock">12:00</div>
+  </div>
+
+  <div id="start-menu">
+    <input id="start-search-inp" class="start-search" type="text" placeholder="🔍 Поиск по играм и программам..." oninput="filterStartApps()" />
+    <div class="start-apps-list" id="start-apps-list"></div>
+    <div class="start-footer">
+      <button class="btn" onclick="openWin('win-settings'); toggleStartMenu();">⚙️ Настройки / Пароль</button>
+      <button class="btn btn-red" onclick="lockSystem()">🔒 Заблокировать</button>
+    </div>
+  </div>
+
+  <div id="context-menu">
+    <div class="ctx-item" onclick="createFolderPrompt()"><b>📁 Создать папку</b></div>
+    <div class="ctx-item" onclick="openWin('win-os')">💻 Мой Компьютер (Диск C: и USB)</div>
+    <div class="ctx-item" onclick="openWin('win-store')">🎮 Магазин игр</div>
+    <div class="ctx-sep"></div>
+    <div class="ctx-item" onclick="openWin('win-wps')">📄 WPS Office</div>
+    <div class="ctx-item" onclick="openWin('win-word')">📘 Word &nbsp; <span onclick="openWin('win-excel')">📗 Excel</span> &nbsp; <span onclick="openWin('win-ppt')">📙 PPT</span></div>
+    <div class="ctx-sep"></div>
+    <div class="ctx-item" onclick="openWin('win-settings')">⚙️ Настройки и Пароль</div>
+  </div>
+  <div id="desktop">
+    <div class="icons-grid" id="desktop-icons">
+      <div class="icon" ondblclick="openWin('win-os')"><div class="icon-img">OS</div><span>Мой Компьютер</span></div>
+      <div class="icon" ondblclick="openWin('win-store')"><div class="icon-img" style="background:#7c3aed;">🎮</div><span>Магазин Игр</span></div>
+      <div class="icon" ondblclick="openWin('win-doom')"><div class="icon-img" style="background:#991b1b; color:#facc15;">👹</div><span>DOOM 3D</span></div>
+      <div class="icon" ondblclick="openWin('win-mines')"><div class="icon-img" style="background:#475569;">💣</div><span>Сапёр 🚩</span></div>
+      <div class="icon" ondblclick="openWin('win-wps')"><div class="icon-img" style="background:#ea580c;">WPS</div><span>WPS Office</span></div>
+      <div class="icon" ondblclick="openWin('win-word')"><div class="icon-img" style="background:#185abd;">W</div><span>Word</span></div>
+      <div class="icon" ondblclick="openWin('win-excel')"><div class="icon-img" style="background:#107c41;">X</div><span>Excel</span></div>
+      <div class="icon" ondblclick="openWin('win-ppt')"><div class="icon-img" style="background:#c43e1c;">P</div><span>PowerPoint</span></div>
+      <div class="icon" ondblclick="openWin('win-paint')"><div class="icon-img" style="background:#db2777;">🎨</div><span>Paint</span></div>
+      <div class="icon" ondblclick="openWin('win-ide')"><div class="icon-img" style="color:#ffff55;">&lt;/&gt;</div><span>Код-Студия</span></div>
+      <div class="icon" ondblclick="openWin('win-term')"><div class="icon-img" style="background:#2c001e; color:#4ade80;">&gt;_</div><span>Терминал</span></div>
+      <div class="icon" ondblclick="openWin('win-temple')"><div class="icon-img" style="color:#55ff55;">🏛️</div><span>TempleOS</span></div>
+      <div class="icon" ondblclick="openWin('win-google')"><div class="icon-img" style="color:#4285F4;">G</div><span>Google</span></div>
+    </div>
+
+    <div class="center-art">
+      <svg viewBox="0 0 500 280" style="width:320px; height:auto;">
+        <path d="M 190 120 L 245 100 L 245 122 L 195 140 Z" fill="#facc15" stroke="#000" stroke-width="4"/>
+        <circle cx="145" cy="125" r="48" fill="#facc15" stroke="#000" stroke-width="4"/>
+        <line x1="133" y1="102" x2="133" y2="122" stroke="#000" stroke-width="4" stroke-linecap="round"/>
+        <line x1="155" y1="102" x2="155" y2="122" stroke="#000" stroke-width="4" stroke-linecap="round"/>
+        <path d="M 120 142 Q 145 165 172 138" fill="none" stroke="#000" stroke-width="4" stroke-linecap="round"/>
+        <rect x="245" y="45" width="165" height="105" fill="#1d9bf0" stroke="#000" stroke-width="4"/>
+        <text x="260" y="82" font-family="Georgia, serif" font-size="28" font-weight="bold" fill="#000">Linux</text>
+        <path d="M 255 102 Q 295 88 335 88" fill="none" stroke="#facc15" stroke-width="7"/>
+        <ellipse cx="368" cy="112" rx="16" ry="22" fill="#000"/><ellipse cx="368" cy="115" rx="10" ry="15" fill="#fff"/>
+        <circle cx="368" cy="88" r="11" fill="#000"/>
+        <path d="M 55 235 Q 250 155 455 172" fill="none" stroke="#000" stroke-width="4" stroke-linecap="round"/>
+        <text x="155" y="242" font-family="Comic Sans MS, Chalkboard SE, sans-serif" font-size="44" font-weight="bold" fill="#facc15" stroke="#000" stroke-width="2.5">FEDOR / OS</text>
+      </svg>
+    </div>
+
+    <div class="window" id="win-store" style="top:35px; left:220px;">
+      <div class="win-header" style="background:#6d28d9;" ondblclick="toggleMaxWin('win-store')" onmousedown="dragStart(event, 'win-store')">
+        <span>🎮 FEDOR / Store — Магазин игр и архив для коллекционеров</span>
+        <div class="win-controls">
+          <button class="btn-min" onclick="minimizeWin('win-store')">—</button>
+          <button class="btn-max" onclick="toggleMaxWin('win-store')">□</button>
+          <button class="btn-cls" onclick="closeWin('win-store')">✕</button>
+        </div>
+      </div>
+      <div class="win-body">
+        <h3 style="margin-top:0;">Скачать и установить игры</h3>
+        <div id="store-games-list"></div>
+        <hr>
+        <button class="btn" onclick="openWin('win-google'); document.getElementById('browser-url-input').value='https://itch.io'; navigateBrowser();">🌐 Скачать игры с Itch.io</button>
+        <button class="btn" style="background:#334155;" onclick="openWin('win-google'); document.getElementById('browser-url-input').value='https://archive.org'; navigateBrowser();">🏛️ Архив ретро-игр MS-DOS</button>
+      </div>
+    </div>
+
+    <div class="window" id="win-doom" style="top:30px; left:210px; width:680px; height:490px;">
+      <div class="win-header" style="background:#7f1d1d;" ondblclick="toggleMaxWin('win-doom')" onmousedown="dragStart(event, 'win-doom')">
+        <span>👹 DOOM 3D — FEDOR / OS Edition</span>
+        <div class="win-controls">
+          <button class="btn-min" onclick="minimizeWin('win-doom')">—</button>
+          <button class="btn-max" onclick="toggleMaxWin('win-doom')">□</button>
+          <button class="btn-cls" onclick="closeWin('win-doom')">✕</button>
+        </div>
+      </div>
+      <div class="win-body" style="padding:0; background:#000; display:flex; flex-direction:column;">
+        <canvas id="doom-canvas" width="676" height="395" style="display:block; margin:auto;"></canvas>
+        <div id="doom-hud" style="background:#450a0a; color:#facc15; font-family:monospace; padding:8px 14px; font-size:13px; display:flex; justify-content:space-between;">
+          <span>DOOM 3D: [W/S или ↑/↓] Идти | [A/D или ←/→] Поворот | [Пробел] ОГОНЬ!</span>
+          <span id="doom-stats">HP: 100% | ФРАГИ: 0</span>
+        </div>
+      </div>
+    </div>
+    <div class="window" id="win-mines" style="top:65px; left:300px; width:380px;">
+      <div class="win-header" style="background:#1e3a8a;" ondblclick="toggleMaxWin('win-mines')" onmousedown="dragStart(event, 'win-mines')">
+        <span>💣 Сапёр (ЛКМ — открыть, ПКМ — флажок 🚩)</span>
+        <div class="win-controls">
+          <button class="btn-min" onclick="minimizeWin('win-mines')">—</button>
+          <button class="btn-max" onclick="toggleMaxWin('win-mines')">□</button>
+          <button class="btn-cls" onclick="closeWin('win-mines')">✕</button>
+        </div>
+      </div>
+      <div class="win-body" style="text-align:center;">
+        <button class="btn" onclick="initMines()">🙂 Новая игра</button>
+        <span style="font-size:13px; margin-left:6px;">🚩 Флажки: <b id="mine-flags">0</b></span>
+        <div id="mine-status" style="font-weight:bold; margin:4px 0;"></div>
+        <div class="mine-grid" id="mine-grid"></div>
+        <small style="color:#475569;">Нажми правой кнопкой мыши по клетке, чтобы поставить флажок 🚩</small>
+      </div>
+    </div>
+
+    <div class="window" id="win-snake" style="top:60px; left:280px; width:440px; height:460px;">
+      <div class="win-header" style="background:#15803d;" ondblclick="toggleMaxWin('win-snake')" onmousedown="dragStart(event, 'win-snake')">
+        <span>🐍 Змейка (Ретро Коллекция)</span>
+        <div class="win-controls">
+          <button class="btn-min" onclick="minimizeWin('win-snake')">—</button>
+          <button class="btn-max" onclick="toggleMaxWin('win-snake')">□</button>
+          <button class="btn-cls" onclick="closeWin('win-snake')">✕</button>
+        </div>
+      </div>
+      <div class="win-body" style="text-align:center; background:#052e16; color:#fff;">
+        <div style="margin-bottom:6px;">Стрелки [↑ ↓ ← →] • Счёт: <b id="snake-score">0</b> <button class="btn" onclick="resetSnake()">Заново</button></div>
+        <canvas id="snake-canvas" width="360" height="340" style="background:#000; border:2px solid #4ade80;"></canvas>
+      </div>
+    </div>
+
+    <div class="window" id="win-wps" style="top:25px; left:210px; width:780px; height:500px;">
+      <div class="win-header" style="background:#ea580c;" ondblclick="toggleMaxWin('win-wps')" onmousedown="dragStart(event, 'win-wps')">
+        <span>📄 WPS Office — Документы, Таблицы и Презентации</span>
+        <div class="win-controls">
+          <button class="btn-min" onclick="minimizeWin('win-wps')">—</button>
+          <button class="btn-max" onclick="toggleMaxWin('win-wps')">□</button>
+          <button class="btn-cls" onclick="closeWin('win-wps')">✕</button>
+        </div>
+      </div>
+      <div class="office-ribbon">
+        <button class="btn" style="background:#ea580c;" onclick="document.getElementById('wps-webview').src='https://wps.com'">🏠 WPS Online</button>
+        <button class="btn" style="background:#185abd;" onclick="openWin('win-word')">📘 Локальный Word</button>
+        <button class="btn" style="background:#107c41;" onclick="openWin('win-excel')">📗 Локальный Excel</button>
+        <button class="btn" style="background:#c43e1c;" onclick="openWin('win-ppt')">📙 Локальный PowerPoint</button>
+      </div>
+      <div class="win-body" style="padding:0; display:flex; flex-direction:column;">
+        <webview id="wps-webview" src="https://wps.com" style="flex:1; width:100%; height:100%;"></webview>
+      </div>
+    </div>
+    <div class="window" id="win-word" style="top:45px; left:240px;">
+      <div class="win-header" style="background:#185abd;" ondblclick="toggleMaxWin('win-word')" onmousedown="dragStart(event, 'win-word')">
+        <span>📘 Документ — Фёдор Word</span>
+        <div class="win-controls">
+          <button class="btn-min" onclick="minimizeWin('win-word')">—</button>
+          <button class="btn-max" onclick="toggleMaxWin('win-word')">□</button>
+          <button class="btn-cls" onclick="closeWin('win-word')">✕</button>
+        </div>
+      </div>
+      <div class="office-ribbon">
+        <button class="btn" style="background:#185abd;" onclick="document.execCommand('bold')"><b>Ж</b></button>
+        <button class="btn" style="background:#185abd;" onclick="document.execCommand('italic')"><i>К</i></button>
+        <button class="btn" style="background:#185abd;" onclick="document.execCommand('underline')"><u>Ч</u></button>
+        <button class="btn" style="background:#475569;" onclick="document.execCommand('justifyLeft')">Лево</button>
+        <button class="btn" style="background:#475569;" onclick="document.execCommand('justifyCenter')">Центр</button>
+        <button class="btn" style="background:#475569;" onclick="document.execCommand('justifyRight')">Право</button>
+        <button class="btn btn-green" onclick="downloadWord()">💾 Сохранить (.doc)</button>
+      </div>
+      <div class="win-body" style="padding:10px; background:#cbd5e1;">
+        <div id="word-content" class="word-page" contenteditable="true">
+          <h2 style="text-align:center;">План урока — FEDOR / OS</h2>
+          <p>Текст можно редактировать и сохранять в формате .doc на диск C: или на USB-флешку.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="window" id="win-excel" style="top:60px; left:260px;">
+      <div class="win-header" style="background:#107c41;" ondblclick="toggleMaxWin('win-excel')" onmousedown="dragStart(event, 'win-excel')">
+        <span>📗 Таблица — Фёдор Excel</span>
+        <div class="win-controls">
+          <button class="btn-min" onclick="minimizeWin('win-excel')">—</button>
+          <button class="btn-max" onclick="toggleMaxWin('win-excel')">□</button>
+          <button class="btn-cls" onclick="closeWin('win-excel')">✕</button>
+        </div>
+      </div>
+      <div class="office-ribbon">
+        <button class="btn btn-green" onclick="calcExcel('sum')">∑ Сумма</button>
+        <button class="btn" style="background:#0d9488;" onclick="calcExcel('avg')">📊 Среднее</button>
+        <button class="btn btn-red" onclick="clearExcel()">Очистить</button>
+        <span id="excel-result" style="font-weight:bold; margin-left:10px; color:#166534;"></span>
+      </div>
+      <div class="win-body">
+        <table class="excel-table" id="excel-grid">
+          <tr><th>#</th><th>A (Ученик)</th><th>B (Оценка)</th><th>C (Примечание)</th></tr>
+          <tr><th>1</th><td><input value="Иванов А."></td><td><input class="num" type="number" value="5"></td><td><input value="Отлично"></td></tr>
+          <tr><th>2</th><td><input value="Петрова М."></td><td><input class="num" type="number" value="5"></td><td><input value="Отлично"></td></tr>
+          <tr><th>3</th><td><input value="Сидоров К."></td><td><input class="num" type="number" value="4"></td><td><input value="Хорошо"></td></tr>
+          <tr><th>4</th><td><input value="Фёдор Оз"></td><td><input class="num" type="number" value="5"></td><td><input value="Создатель ОС"></td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="window" id="win-ppt" style="top:75px; left:280px;">
+      <div class="win-header" style="background:#c43e1c;" ondblclick="toggleMaxWin('win-ppt')" onmousedown="dragStart(event, 'win-ppt')">
+        <span>📙 Презентация — Фёдор PowerPoint</span>
+        <div class="win-controls">
+          <button class="btn-min" onclick="minimizeWin('win-ppt')">—</button>
+          <button class="btn-max" onclick="toggleMaxWin('win-ppt')">□</button>
+          <button class="btn-cls" onclick="closeWin('win-ppt')">✕</button>
+        </div>
+      </div>
+      <div class="office-ribbon">
+        <button class="btn" style="background:#c43e1c;" onclick="addNewSlide()">➕ Новый слайд</button>
+        <button class="btn btn-green" onclick="startSlideShow()">📺 Показ слайдов (На весь экран)</button>
+        Фон: <input type="color" id="ppt-bg-color" value="#ffffff" onchange="changeSlideBg(this.value)" />
+      </div>
+      <div class="win-body">
+        <div class="ppt-slide" id="ppt-slide-box">
+          <input id="ppt-title" style="font-size:26px; font-weight:bold; color:#c43e1c; border:none; background:transparent; text-align:center; width:100%;" value="Тема урока: Операционные системы" />
+          <textarea id="ppt-text" style="font-size:17px; color:#1e293b; border:none; background:transparent; text-align:center; width:90%; margin-top:12px;" rows="4">Нажмите «Показ слайдов», чтобы развернуть презентацию на весь экран.</textarea>
+          <button id="exit-show-btn" class="btn btn-red" style="display:none; position:fixed; top:16px; right:16px;" onclick="exitSlideShow()">✕ Выйти из показа</button>
+        </div>
+        <div style="margin-top:10px; display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <button class="btn" style="background:#c43e1c;" onclick="changeSlide(-1)">◀ Назад</button>
+            <button class="btn" style="background:#c43e1c;" onclick="changeSlide(1)">Следующий ▶</button>
+          </div>
+          <span id="slide-num" style="font-weight:bold;">Слайд 1 из 3</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="window" id="win-paint" style="top:55px; left:250px;">
+      <div class="win-header" style="background:#be185d;" ondblclick="toggleMaxWin('win-paint')" onmousedown="dragStart(event, 'win-paint')">
+        <span>🎨 Графический редактор — Paint</span>
+        <div class="win-controls">
+          <button class="btn-min" onclick="minimizeWin('win-paint')">—</button>
+          <button class="btn-max" onclick="toggleMaxWin('win-paint')">□</button>
+          <button class="btn-cls" onclick="closeWin('win-paint')">✕</button>
+        </div>
+      </div>
+      <div class="office-ribbon">
+        Цвет: <input type="color" id="paint-color" value="#0284c7" />
+        Толщина: <input type="range" id="paint-size" min="2" max="24" value="4" />
+        <button class="btn" onclick="setPaintTool('brush')">🖌️ Кисть</button>
+        <button class="btn" style="background:#64748b;" onclick="setPaintTool('eraser')">🧽 Ластик</button>
+        <button class="btn btn-green" onclick="savePaintImage()">💾 Сохранить (.png)</button>
+        <button class="btn btn-red" onclick="clearPaint()">Очистить</button>
+      </div>
+      <div class="win-body" style="text-align:center; background:#cbd5e1; padding:10px;">
+        <canvas id="paint-canvas" width="660" height="330" style="background:#fff; border:1px solid #94a3b8; cursor:crosshair;"></canvas>
+      </div>
+    </div>
+    <div class="window" id="win-os" style="top:50px; left:230px;">
+      <div class="win-header" ondblclick="toggleMaxWin('win-os')" onmousedown="dragStart(event, 'win-os')">
+        <span>💻 Мой Компьютер — Диск C: и USB-флешки</span>
+        <div class="win-controls">
+          <button class="btn-min" onclick="minimizeWin('win-os')">—</button>
+          <button class="btn-max" onclick="toggleMaxWin('win-os')">□</button>
+          <button class="btn-cls" onclick="closeWin('win-os')">✕</button>
+        </div>
+      </div>
+      <div class="win-body">
+        <div id="os-drives-view">
+          <h3 style="margin-top:0;">Устройства и накопители (Нажми «Открыть диск», чтобы зайти на диск C: или флешку)</h3>
+          <div id="drives-list"></div>
+          <hr>
+          <button class="btn" onclick="openDrivePath('C:\\FedorOS_Files')">📁 Папка загрузок FEDOR / OS</button>
+          <button class="btn" onclick="createFolderPrompt()">📁 Создать папку на рабочем столе</button>
+          <button class="btn" onclick="openWin('win-settings')">⚙️ Настройки / Пароль</button>
+        </div>
+        <div id="os-explorer-view" style="display:none;">
+          <div style="display:flex; gap:8px; align-items:center; margin-bottom:10px; background:#e2e8f0; padding:6px 10px; border-radius:6px;">
+            <button class="btn" onclick="closeDriveExplorer()">⬅ К списку дисков</button>
+            <button class="btn" style="background:#475569;" onclick="goUpDir()">⬆ Вверх</button>
+            <b id="explorer-path-label" style="font-size:13px; color:#0f172a;">C:\</b>
+          </div>
+          <div id="explorer-items-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="window" id="win-downloads" style="top:80px; left:260px; width:560px; height:360px;">
+      <div class="win-header" style="background:#0369a1;" ondblclick="toggleMaxWin('win-downloads')" onmousedown="dragStart(event, 'win-downloads')">
+        <span>⬇️ Загрузки FEDOR / OS (Файлы и игры с любых сайтов)</span>
+        <div class="win-controls">
+          <button class="btn-min" onclick="minimizeWin('win-downloads')">—</button>
+          <button class="btn-max" onclick="toggleMaxWin('win-downloads')">□</button>
+          <button class="btn-cls" onclick="closeWin('win-downloads')">✕</button>
+        </div>
+      </div>
+      <div class="win-body">
+        <div id="downloads-list"><p style="color:#64748b; font-size:13px;">Скачивай любые игры и файлы через Google Браузер — они сохранятся в FEDOR / OS.</p></div>
+      </div>
+    </div>
+
+    <div class="window" id="win-google" style="top:35px; left:220px; width:740px; height:490px;">
+      <div class="win-header" ondblclick="toggleMaxWin('win-google')" onmousedown="dragStart(event, 'win-google')">
+        <span>🌐 Google Браузер — FEDOR / OS</span>
+        <div class="win-controls">
+          <button class="btn-min" onclick="minimizeWin('win-google')">—</button>
+          <button class="btn-max" onclick="toggleMaxWin('win-google')">□</button>
+          <button class="btn-cls" onclick="closeWin('win-google')">✕</button>
+        </div>
+      </div>
+      <div class="browser-bar">
+        <button class="btn" onclick="document.getElementById('google-webview').goBack()">◀</button>
+        <button class="btn" onclick="document.getElementById('google-webview').goForward()">▶</button>
+        <button class="btn" onclick="document.getElementById('google-webview').reload()">🔄</button>
+        <button class="btn btn-green" onclick="goGoogleHome()">🏠 Google</button>
+        <input id="browser-url-input" class="browser-url" type="text" value="https://google.com" onkeydown="if(event.key==='Enter') navigateBrowser()" />
+        <button class="btn" onclick="navigateBrowser()">Перейти</button>
+      </div>
+      <div class="win-body" style="padding:0; display:flex; flex-direction:column;">
+        <webview id="google-webview" src="https://google.com" style="flex:1; width:100%; height:100%;"></webview>
+      </div>
+    </div>
+
+    <div class="window" id="win-settings" style="top:60px; left:270px;">
+      <div class="win-header" ondblclick="toggleMaxWin('win-settings')" onmousedown="dragStart(event, 'win-settings')">
+        <span>⚙️ Настройки FEDOR / OS — Пароль и Обои</span>
+        <div class="win-controls">
+          <button class="btn-min" onclick="minimizeWin('win-settings')">—</button>
+          <button class="btn-max" onclick="toggleMaxWin('win-settings')">□</button>
+          <button class="btn-cls" onclick="closeWin('win-settings')">✕</button>
+        </div>
+      </div>
+      <div class="win-body">
+        <h3 style="margin-top:0;">🔒 Защита паролем при входе</h3>
+        <p style="font-size:13px;">Статус пароля: <b id="pass-status-label">Отключён</b></p>
+        <div style="display:flex; gap:8px; margin-bottom:10px;">
+          <input id="new-pass-input" type="password" placeholder="Введи новый пароль..." style="padding:7px 10px; border-radius:6px; border:1px solid #94a3b8;" />
+          <button class="btn btn-green" onclick="setSystemPassword()">Установить пароль</button>
+          <button class="btn btn-red" onclick="removeSystemPassword()">Удалить пароль</button>
+        </div>
+        <button class="btn" onclick="lockSystem()">🔒 Заблокировать экран сейчас</button>
+        <hr>
+        <h3>🖼️ Обои рабочего стола</h3>
+        <input type="file" accept="image/*" onchange="setCustomWallpaper(event)" />
+        <button class="btn" onclick="resetDefaultWallpaper()">Вернуть стандартный фон</button>
+      </div>
+    </div>
+    <div class="window" id="win-folder" style="top:70px; left:260px;">
+      <div class="win-header" style="background:#d97706;" ondblclick="toggleMaxWin('win-folder')" onmousedown="dragStart(event, 'win-folder')">
+        <span id="folder-win-title">📁 Папка</span>
+        <div class="win-controls">
+          <button class="btn-min" onclick="minimizeWin('win-folder')">—</button>
+          <button class="btn-max" onclick="toggleMaxWin('win-folder')">□</button>
+          <button class="btn-cls" onclick="closeWin('win-folder')">✕</button>
+        </div>
+      </div>
+      <div class="win-body">
+        <div style="margin-bottom:10px; display:flex; justify-content:space-between;">
+          <div>
+            <button class="btn" onclick="createFileInFolder()">📄 Создать файл</button>
+            <button class="btn" style="background:#475569;" onclick="renameCurrentFolder()">✏️ Переименовать</button>
+          </div>
+          <button class="btn btn-red" onclick="deleteCurrentFolder()">🗑️ Удалить папку</button>
+        </div>
+        <div id="folder-files-list"></div>
+        <div id="file-editor-box" style="display:none; margin-top:10px; border-top:1px solid #ccc; padding-top:10px;">
+          <b id="editing-file-name">Файл</b>
+          <textarea id="editing-file-text" style="width:100%; height:110px; margin-top:6px; font-family:monospace; padding:8px;"></textarea>
+          <button class="btn btn-green" onclick="saveEditedFile()">💾 Сохранить</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="window" id="win-term" style="top:55px; left:260px;">
+      <div class="win-header" style="background:#2c001e;" ondblclick="toggleMaxWin('win-term')" onmousedown="dragStart(event, 'win-term')">
+        <span>🐧 Терминал Linux — fedor@fedor-os:~</span>
+        <div class="win-controls">
+          <button class="btn-min" onclick="minimizeWin('win-term')">—</button>
+          <button class="btn-max" onclick="toggleMaxWin('win-term')">□</button>
+          <button class="btn-cls" onclick="closeWin('win-term')">✕</button>
+        </div>
+      </div>
+      <div class="win-body" style="background:#1a0011; color:#4ade80; font-family:monospace; display:flex; flex-direction:column;">
+        <div id="term-output" style="flex:1; overflow-y:auto; font-size:13px;">FEDOR / OS Linux Kernel 6.8 • Введи <b>help</b> (ls, mkdir, neofetch, clear)<br><br></div>
+        <div style="display:flex; border-top:1px solid #4c1d95; padding-top:6px;">
+          <span style="color:#f472b6; margin-right:6px;">fedor@os:~$</span>
+          <input id="term-input" type="text" style="flex:1; background:transparent; border:none; color:#fff; font-family:monospace; outline:none;" onkeydown="if(event.key==='Enter') execLinuxCmd()" />
+        </div>
+      </div>
+    </div>
+
+    <div class="window" id="win-ide" style="top:75px; left:290px;">
+      <div class="win-header" ondblclick="toggleMaxWin('win-ide')" onmousedown="dragStart(event, 'win-ide')">
+        <span>⚡ Код-Студия FEDOR / OS</span>
+        <div class="win-controls">
+          <button class="btn-min" onclick="minimizeWin('win-ide')">—</button>
+          <button class="btn-max" onclick="toggleMaxWin('win-ide')">□</button>
+          <button class="btn-cls" onclick="closeWin('win-ide')">✕</button>
+        </div>
+      </div>
+      <div class="win-body">
+        <textarea id="ide-code" style="width:100%; height:180px; background:#090d16; color:#55ff55; font-family:monospace; font-size:13px; padding:10px; border-radius:6px;">
+for (let i = 1; i <= 4; i++) {
+  log("Поток ядра FEDOR / OS #" + i + " активен!");
+}</textarea>
+        <div style="margin:8px 0;">
+          <button class="btn btn-green" onclick="runIdeCode()">▶ Выполнить</button>
+          <button class="btn" style="background:#475569;" onclick="document.getElementById('ide-out').innerHTML=''">Очистить</button>
+        </div>
+        <div id="ide-out" style="background:#000; color:#55ffff; font-family:monospace; font-size:12px; padding:8px; height:95px; overflow-y:auto; border-radius:6px;">[Консоль готова...]</div>
+      </div>
+    </div>
+
+    <div class="window" id="win-temple" style="top:40px; left:240px; width:660px; height:470px;">
+      <div class="win-header" style="background:#000080;" ondblclick="toggleMaxWin('win-temple')" onmousedown="dragStart(event, 'win-temple')">
+        <span>🏛️ TempleOS Игры</span>
+        <div class="win-controls">
+          <button class="btn-min" onclick="minimizeWin('win-temple')">—</button>
+          <button class="btn-max" onclick="toggleMaxWin('win-temple')">□</button>
+          <button class="btn-cls" onclick="closeWin('win-temple')">✕</button>
+        </div>
+      </div>
+      <div class="temple-tabs">
+        <button class="t-btn active" onclick="selectTempleGame('egypt', this)">1. AfterEgypt</button>
+        <button class="t-btn" onclick="selectTempleGame('xcaliber', this)">2. X-Caliber</button>
+        <button class="t-btn" onclick="selectTempleGame('ski', this)">3. BlackDiamond</button>
+        <button class="t-btn" onclick="selectTempleGame('varoom', this)">4. Varoom</button>
+        <button class="t-btn" onclick="selectTempleGame('castle', this)">5. Castle</button>
+      </div>
+      <div class="win-body" style="padding:0; background:#0000aa; display:flex; flex-direction:column;">
+        <canvas id="temple-canvas" width="656" height="350" style="display:block; margin:auto;"></canvas>
+        <div id="temple-hud" style="background:#000080; color:#ffff55; font-family:monospace; padding:7px 12px; font-size:13px;">AfterEgypt 3D: Стрелки [← → ↑ ↓]</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="taskbar">
+    <div class="task-left">
+      <button class="start-btn" onclick="toggleStartMenu()">🙂 Все приложения</button>
+      <div class="task-item" id="tb-win-os" onclick="toggleWinFromTaskbar('win-os')">💻 Компьютер</div>
+      <div class="task-item" id="tb-win-store" onclick="toggleWinFromTaskbar('win-store')">🎮 Магазин</div>
+      <div class="task-item" id="tb-win-doom" onclick="toggleWinFromTaskbar('win-doom')">👹 DOOM</div>
+      <div class="task-item" id="tb-win-wps" onclick="toggleWinFromTaskbar('win-wps')">📄 WPS</div>
+      <div class="task-item" id="tb-win-word" onclick="toggleWinFromTaskbar('win-word')">📘 Word</div>
+      <div class="task-item" id="tb-win-excel" onclick="toggleWinFromTaskbar('win-excel')">📗 Excel</div>
+      <div class="task-item" id="tb-win-ppt" onclick="toggleWinFromTaskbar('win-ppt')">📙 PPT</div>
+      <div class="task-item" id="tb-win-downloads" onclick="toggleWinFromTaskbar('win-downloads')">⬇️ Загрузки</div>
+    </div>
+    <div class="task-right">
+      <span id="usb-tb-status" style="font-size:12px; color:#facc15; margin-right:8px;">🔌 USB готов</span>
+      <span id="clock" style="font-size:13px; font-weight:bold;">12:00</span>
+    </div>
+  </div>
+  <script>
+    let ipcRenderer = null;
+    try { ipcRenderer = require('electron').ipcRenderer; } catch (e) {}
+
+    function checkPasswordOnBoot() {
+      const savedPass = localStorage.getItem('fedor_os_password');
+      updatePassStatusUI();
+      if (savedPass) document.getElementById('lock-screen').style.display = 'flex';
+    }
+    setTimeout(() => {
+      const boot = document.getElementById('boot-screen');
+      boot.style.opacity = '0';
+      setTimeout(() => { boot.style.display = 'none'; checkPasswordOnBoot(); }, 400);
+    }, 1200);
+
+    function updatePassStatusUI() {
+      const p = localStorage.getItem('fedor_os_password');
+      const lbl = document.getElementById('pass-status-label');
+      if (lbl) lbl.innerText = p ? 'Включён (Защищено паролем)' : 'Отключён';
+    }
+    function setSystemPassword() {
+      const val = document.getElementById('new-pass-input').value.trim();
+      if (!val) return alert('Введи пароль в поле!');
+      localStorage.setItem('fedor_os_password', val);
+      document.getElementById('new-pass-input').value = '';
+      updatePassStatusUI(); showToast('🔒 Пароль установлен!');
+    }
+    function removeSystemPassword() {
+      localStorage.removeItem('fedor_os_password'); updatePassStatusUI(); showToast('🔓 Пароль отключён.');
+    }
+    function lockSystem() {
+      document.getElementById('start-menu').style.display = 'none';
+      document.getElementById('lock-pass-input').value = '';
+      document.getElementById('lock-error').innerText = '';
+      document.getElementById('lock-screen').style.display = 'flex';
+    }
+    function unlockSystem() {
+      const savedPass = localStorage.getItem('fedor_os_password');
+      const entered = document.getElementById('lock-pass-input').value;
+      if (!savedPass || entered === savedPass) document.getElementById('lock-screen').style.display = 'none';
+      else document.getElementById('lock-error').innerText = 'Неверный пароль!';
+    }
+    function showToast(msg) {
+      const t = document.getElementById('toast-notify');
+      t.innerHTML = msg; t.style.display = 'block';
+      setTimeout(() => { t.style.display = 'none'; }, 5000);
+    }
+
+    let knownDriveLetters = [];
+    let currentExplorerPath = '';
+
+    async function pollDrives() {
+      if (!ipcRenderer) return;
+      const drives = await ipcRenderer.invoke('get-drives');
+      const currentLetters = drives.map(d => d.letter);
+
+      if (knownDriveLetters.length > 0) {
+        drives.forEach(d => {
+          if (!knownDriveLetters.includes(d.letter)) {
+            showToast(`🔌 <b>Подключена USB-флешка (${d.letter})!</b><br>Память: <b>${d.freeGB} ГБ свободно</b> из <b>${d.totalGB} ГБ</b>`);
+            openWin('win-os');
+          }
+        });
+      }
+      knownDriveLetters = currentLetters;
+
+      const usbCount = drives.filter(d => d.isUsb).length;
+      const tbUsb = document.getElementById('usb-tb-status');
+      if (tbUsb) tbUsb.innerText = usbCount > 0 ? `🔌 USB (${usbCount} шт.)` : '🔌 USB готов';
+
+      const listEl = document.getElementById('drives-list');
+      if (listEl) {
+        listEl.innerHTML = drives.map(d => `
+          <div class="drive-card">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <div>
+                <span>${d.isUsb ? '🔌 <b>USB-Флешка</b>' : '💽 <b>Локальный диск</b>'} <b>(${d.letter})</b> — ${d.name}</span><br>
+                <small style="color:#0284c7; font-weight:bold;">Свободно ${d.freeGB} ГБ из ${d.totalGB} ГБ</small>
+              </div>
+              <button class="btn" onclick="openDrivePath('${d.letter}\\\\')">📂 Открыть диск</button>
+            </div>
+            <div class="drive-bar-bg">
+              <div class="drive-bar-fill ${d.isUsb ? 'usb' : ''}" style="width:${d.percent}%;"></div>
+            </div>
+          </div>
+        `).join('');
+      }
+    }
+    setInterval(pollDrives, 2000);
+    pollDrives();
+
+    async function openDrivePath(dirPath) {
+      if (!ipcRenderer) return;
+      const res = await ipcRenderer.invoke('read-dir', dirPath);
+      if (res.error) { showToast('⚠️ Нет доступа: ' + res.error); return; }
+      currentExplorerPath = dirPath;
+      document.getElementById('os-drives-view').style.display = 'none';
+      document.getElementById('os-explorer-view').style.display = 'block';
+      document.getElementById('explorer-path-label').innerText = dirPath;
+
+      const list = document.getElementById('explorer-items-list');
+      if (!res.length) { list.innerHTML = '<p style="color:#64748b; font-size:13px;">Эта папка или флешка пуста.</p>'; return; }
+      list.innerHTML = '';
+      res.forEach(item => {
+        const row = document.createElement('div');
+        row.className = 'file-row';
+        row.innerHTML = `<span>${item.isDir ? '📁' : '📄'} <b>${item.name}</b></span><small style="color:#0284c7;">${item.isDir ? 'Папка' : 'Открыть в FEDOR / OS'}</small>`;
+        row.ondblclick = () => { if (item.isDir) openDrivePath(item.fullPath); else openFileInFedorOS(item.fullPath, item.name); };
+        list.appendChild(row);
+      });
+    }
+
+    async function openFileInFedorOS(filePath, fileName) {
+      const lower = fileName.toLowerCase();
+      if (lower.endsWith('.png') || lower.endsWith('.jpg') || lower.endsWith('.jpeg')) {
+        document.body.style.backgroundImage = `url('file:///${filePath.replace(/\\/g, '/')}')`;
+        const art = document.querySelector('.center-art');
+        if (art) art.style.display = 'none';
+        showToast('🖼️ Картинка установлена как фон FEDOR / OS!');
+      } else if (lower.endsWith('.js') || lower.endsWith('.html') || lower.endsWith('.py')) {
+        const text = await ipcRenderer.invoke('read-file-content', filePath);
+        document.getElementById('ide-code').value = text || '';
+        openWin('win-ide');
+      } else if (lower.endsWith('.txt') || lower.endsWith('.md')) {
+        const text = await ipcRenderer.invoke('read-file-content', filePath);
+        document.getElementById('word-content').innerText = text || '';
+        openWin('win-word');
+      } else {
+        ipcRenderer.send('open-real-file', filePath);
+      }
+    }
+
+    function goUpDir() {
+      if (!currentExplorerPath) return;
+      const clean = currentExplorerPath.replace(/\\+$/, '');
+      const idx = clean.lastIndexOf('\\');
+      if (idx <= 2) { if (clean.length > 3) openDrivePath(clean.slice(0, 3)); else closeDriveExplorer(); }
+      else openDrivePath(clean.slice(0, idx));
+    }
+
+    function closeDriveExplorer() {
+      document.getElementById('os-explorer-view').style.display = 'none';
+      document.getElementById('os-drives-view').style.display = 'block';
+    }
+
+    const downloadsHistory = {};
+    if (ipcRenderer) {
+      ipcRenderer.on('download-progress', (event, info) => {
+        downloadsHistory[info.path] = info;
+        renderDownloads();
+        if (info.percent === 0 && !info.done) { openWin('win-downloads'); showToast(`⬇️ Скачивание: <b>${info.name}</b>`); }
+        if (info.done && info.state === 'completed') showToast(`✅ Загружено в FEDOR / OS: <b>${info.name}</b>!`);
+      });
+    }
+
+    function renderDownloads() {
+      const box = document.getElementById('downloads-list');
+      const items = Object.values(downloadsHistory);
+      if (!items.length) return;
+      box.innerHTML = '';
+      items.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'drive-card';
+        card.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center;"><span>📄 <b>${item.name}</b></span><span class="dl-action">${item.done ? '' : item.percent + '%'}</span></div><div class="drive-bar-bg"><div class="drive-bar-fill" style="width:${item.percent}%;"></div></div>`;
+        if (item.done) {
+          const btn = document.createElement('button');
+          btn.className = 'btn btn-green'; btn.innerText = '▶ Открыть в FEDOR / OS';
+          btn.onclick = () => openFileInFedorOS(item.path, item.name);
+          card.querySelector('.dl-action').appendChild(btn);
+        }
+        box.appendChild(card);
+      });
+    }
+    const catalogGames = [
+      { id: 'doom', name: 'DOOM 3D (Raycasting Шутер)', desc: 'Легендарный 3D-шутер от первого лица с монстрами', icon: '👹', win: 'win-doom', size: '42 МБ' },
+      { id: 'snake', name: 'Змейка Ретро (Коллекционная)', desc: 'Классическая аркада для коллекционеров ретро-игр', icon: '🐍', win: 'win-snake', size: '4 МБ' },
+      { id: 'mines', name: 'Сапёр с флажками 🚩', desc: 'Классический Сапёр с флажками по ПКМ', icon: '💣', win: 'win-mines', size: '3 МБ' },
+      { id: 'temple', name: 'TempleOS Anthology (5 игр)', desc: 'AfterEgypt, X-Caliber, BlackDiamond, Varoom и Castle', icon: '🏛️', win: 'win-temple', size: '18 МБ' }
+    ];
+    let installedIds = JSON.parse(localStorage.getItem('fedor_installed_games') || '["doom","mines","temple"]');
+
+    function renderGameStore() {
+      const box = document.getElementById('store-games-list');
+      if (!box) return;
+      box.innerHTML = catalogGames.map(g => {
+        const isInst = installedIds.includes(g.id);
+        return `<div class="store-card"><div><b>${g.icon} ${g.name}</b> <small style="color:#64748b;">(${g.size})</small><br><small>${g.desc}</small></div><div>${isInst ? `<button class="btn btn-green" onclick="openWin('${g.win}')">▶ Играть</button>` : `<button class="btn" onclick="installGame('${g.id}')">⬇️ Скачать</button>`}</div></div>`;
+      }).join('');
+    }
+
+    function installGame(id) {
+      const game = catalogGames.find(g => g.id === id);
+      if (!game) return;
+      showToast(`⬇️ Загрузка <b>${game.name}</b>...`);
+      setTimeout(() => {
+        if (!installedIds.includes(id)) { installedIds.push(id); localStorage.setItem('fedor_installed_games', JSON.stringify(installedIds)); }
+        renderGameStore(); renderInstalledDesktopIcons();
+        showToast(`✅ Игра <b>${game.name}</b> установлена!`);
+      }, 800);
+    }
+
+    function renderInstalledDesktopIcons() {
+      document.querySelectorAll('.installed-game-icon').forEach(el => el.remove());
+      const grid = document.getElementById('desktop-icons');
+      if (installedIds.includes('snake')) {
+        const div = document.createElement('div');
+        div.className = 'icon installed-game-icon'; div.ondblclick = () => openWin('win-snake');
+        div.innerHTML = `<div class="icon-img" style="background:#15803d;">🐍</div><span>Змейка</span>`;
+        grid.appendChild(div);
+      }
+    }
+    renderGameStore(); renderInstalledDesktopIcons();
+
+    const allApps = [
+      { name: 'Мой Компьютер', icon: '💻', win: 'win-os' },
+      { name: 'Магазин Игр', icon: '🎮', win: 'win-store' },
+      { name: 'DOOM 3D', icon: '👹', win: 'win-doom' },
+      { name: 'Сапёр 🚩', icon: '💣', win: 'win-mines' },
+      { name: 'Змейка', icon: '🐍', win: 'win-snake' },
+      { name: 'WPS Office', icon: '📄', win: 'win-wps' },
+      { name: 'Word', icon: '📘', win: 'win-word' },
+      { name: 'Excel', icon: '📗', win: 'win-excel' },
+      { name: 'PowerPoint', icon: '📙', win: 'win-ppt' },
+      { name: 'Paint', icon: '🎨', win: 'win-paint' },
+      { name: 'Загрузки', icon: '⬇️', win: 'win-downloads' },
+      { name: 'Google', icon: '🌐', win: 'win-google' },
+      { name: 'Код-Студия', icon: '⚡', win: 'win-ide' },
+      { name: 'Терминал Linux', icon: '🐧', win: 'win-term' },
+      { name: 'TempleOS Игры', icon: '🏛️', win: 'win-temple' },
+      { name: 'Настройки', icon: '⚙️', win: 'win-settings' }
+    ];
+
+    function renderStartApps(filter = '') {
+      const list = document.getElementById('start-apps-list');
+      list.innerHTML = '';
+      allApps.filter(a => a.name.toLowerCase().includes(filter.toLowerCase())).forEach(app => {
+        const div = document.createElement('div');
+        div.className = 'start-app-item';
+        div.innerHTML = `<div style="font-size:22px; margin-bottom:4px;">${app.icon}</div><b>${app.name}</b>`;
+        div.onclick = () => { openWin(app.win); toggleStartMenu(); };
+        list.appendChild(div);
+      });
+    }
+    renderStartApps();
+
+    function filterStartApps() { renderStartApps(document.getElementById('start-search-inp').value); }
+    function toggleStartMenu() {
+      const sm = document.getElementById('start-menu');
+      sm.style.display = sm.style.display === 'flex' ? 'none' : 'flex';
+      if (sm.style.display === 'flex') { document.getElementById('start-search-inp').value = ''; renderStartApps(); }
+    }
+
+    let zCounter = 30;
+    function openWin(id) { const el = document.getElementById(id); el.style.display = 'flex'; el.style.zIndex = ++zCounter; const tb = document.getElementById('tb-' + id); if (tb) tb.classList.remove('minimized'); }
+    function closeWin(id) { document.getElementById(id).style.display = 'none'; }
+    function minimizeWin(id) { document.getElementById(id).style.display = 'none'; const tb = document.getElementById('tb-' + id); if (tb) tb.classList.add('minimized'); }
+    function toggleMaxWin(id) { const el = document.getElementById(id); el.classList.toggle('maximized'); el.style.zIndex = ++zCounter; }
+    function toggleWinFromTaskbar(id) { const el = document.getElementById(id); if (el.style.display === 'flex') minimizeWin(id); else openWin(id); }
+
+    let activeWin = null, offsetX = 0, offsetY = 0;
+    function dragStart(e, id) {
+      if (e.target.tagName === 'BUTTON') return;
+      const el = document.getElementById(id);
+      if (el.classList.contains('maximized')) return;
+      activeWin = el; activeWin.style.zIndex = ++zCounter;
+      offsetX = e.clientX - activeWin.offsetLeft; offsetY = e.clientY - activeWin.offsetTop;
+    }
+    document.addEventListener('mousemove', e => { if (!activeWin) return; activeWin.style.left = (e.clientX - offsetX) + 'px'; activeWin.style.top = (e.clientY - offsetY) + 'px'; });
+    document.addEventListener('mouseup', () => activeWin = null);
+
+    const ctxMenu = document.getElementById('context-menu');
+    document.addEventListener('contextmenu', e => {
+      if (e.target.closest('.mine-cell')) return;
+      e.preventDefault(); ctxMenu.style.display = 'block';
+      ctxMenu.style.left = Math.min(e.clientX, window.innerWidth - 255) + 'px';
+      ctxMenu.style.top = Math.min(e.clientY, window.innerHeight - 250) + 'px';
+    });
+    document.addEventListener('click', e => { ctxMenu.style.display = 'none'; if (!e.target.closest('#start-menu') && !e.target.closest('.start-btn')) document.getElementById('start-menu').style.display = 'none'; });
+
+    let mines = [], flags = [], mineOver = false;
+    function initMines() {
+      mineOver = false; document.getElementById('mine-flags').innerText = '0'; document.getElementById('mine-status').innerText = 'Игра идёт!';
+      const grid = document.getElementById('mine-grid'); grid.innerHTML = '';
+      mines = Array.from({length: 64}, () => Math.random() < 0.16); flags = Array(64).fill(false);
+      for (let i = 0; i < 64; i++) {
+        const cell = document.createElement('div'); cell.className = 'mine-cell';
+        cell.onclick = () => clickMine(i, cell);
+        cell.oncontextmenu = (e) => {
+          e.preventDefault(); e.stopPropagation();
+          if (mineOver || cell.classList.contains('open')) return;
+          flags[i] = !flags[i]; cell.innerText = flags[i] ? '🚩' : '';
+          document.getElementById('mine-flags').innerText = flags.filter(Boolean).length;
+        };
+        grid.appendChild(cell);
+      }
+    }
+
+    function clickMine(idx, cell) {
+      if (mineOver || cell.classList.contains('open') || flags[idx]) return;
+      cell.classList.add('open');
+      if (mines[idx]) { cell.innerText = '💣'; cell.style.background = '#ef4444'; document.getElementById('mine-status').innerText = '💥 Взрыв!'; mineOver = true; }
+      else {
+        let count = 0; const r = Math.floor(idx / 8), c = idx % 8;
+        for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { const nr = r + dr, nc = c + dc; if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && mines[nr * 8 + nc]) count++; }
+        cell.innerText = count || '';
+      }
+    }
+    initMines();
+    const dCanvas = document.getElementById('doom-canvas'), dCtx = dCanvas.getContext('2d');
+    const doomMap = [,
+ ,
+ ,
+ ,
+ ,
+ ,
+ ,
+ ,
+ ,
+      [1,1,1,1,1,1,1,1,1,1]
+    ];
+    let pX = 1.8, pY = 1.8, pAng = 0.5, doomFrags = 0, shootFlash = 0;
+    let imp = { x: 6.5, y: 5.5, alive: true };
+    const dKeys = {};
+
+    window.addEventListener('keydown', e => {
+      dKeys[e.code] = true;
+      if (e.code === 'Space' && document.getElementById('win-doom').style.display === 'flex') {
+        shootFlash = 6;
+        const dx = imp.x - pX, dy = imp.y - pY;
+        const angleToImp = Math.atan2(dy, dx);
+        let diff = angleToImp - pAng;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        if (Math.abs(diff) < 0.25 && imp.alive) {
+          doomFrags++;
+          document.getElementById('doom-stats').innerText = `HP: 100% | ФРАГИ: ${doomFrags}`;
+          imp.x = 2 + Math.random() * 6; imp.y = 2 + Math.random() * 5;
+        }
+      }
+    });
+    window.addEventListener('keyup', e => dKeys[e.code] = false);
+
+    function loopDoom() {
+      if (document.getElementById('win-doom').style.display === 'flex') {
+        if (dKeys['KeyA'] || dKeys['ArrowLeft']) pAng -= 0.045;
+        if (dKeys['KeyD'] || dKeys['ArrowRight']) pAng += 0.045;
+        let nx = pX, ny = pY;
+        if (dKeys['KeyW'] || dKeys['ArrowUp']) { nx += Math.cos(pAng) * 0.06; ny += Math.sin(pAng) * 0.06; }
+        if (dKeys['KeyS'] || dKeys['ArrowDown']) { nx -= Math.cos(pAng) * 0.06; ny -= Math.sin(pAng) * 0.06; }
+        if (doomMap[Math.floor(ny)] && doomMap[Math.floor(ny)][Math.floor(nx)] === 0) { pX = nx; pY = ny; }
+
+        dCtx.fillStyle = '#1f2937'; dCtx.fillRect(0, 0, 676, 198);
+        dCtx.fillStyle = '#374151'; dCtx.fillRect(0, 198, 676, 197);
+
+        const rays = 169, fov = Math.PI / 3;
+        for (let i = 0; i < rays; i++) {
+          const rayAng = pAng - fov / 2 + (i / rays) * fov;
+          let dist = 0, hit = 0;
+          while (hit === 0 && dist < 14) {
+            dist += 0.05;
+            const rx = Math.floor(pX + Math.cos(rayAng) * dist);
+            const ry = Math.floor(pY + Math.sin(rayAng) * dist);
+            if (doomMap[ry] && doomMap[ry][rx] > 0) hit = doomMap[ry][rx];
+          }
+          const corrDist = dist * Math.cos(rayAng - pAng);
+          const wallH = Math.min(395, 320 / corrDist);
+          const shade = Math.max(35, 220 - corrDist * 18);
+          dCtx.fillStyle = hit === 2 ? `rgb(${shade}, 40, 40)` : (hit === 3 ? `rgb(40, ${shade}, 60)` : `rgb(${shade}, ${shade}, ${shade})`);
+          dCtx.fillRect(i * 4, 198 - wallH / 2, 4, wallH);
+        }
+
+        const dx = imp.x - pX, dy = imp.y - pY, distImp = Math.hypot(dx, dy);
+        let angImp = Math.atan2(dy, dx) - pAng;
+        while (angImp > Math.PI) angImp -= Math.PI * 2;
+        while (angImp < -Math.PI) angImp += Math.PI * 2;
+        if (Math.abs(angImp) < fov / 1.6 && distImp > 0.5) {
+          const screenX = (0.5 + angImp / fov) * 676;
+          const size = Math.min(260, 220 / distImp);
+          dCtx.fillStyle = '#991b1b'; dCtx.fillRect(screenX - size / 3, 198 - size / 2, size * 0.66, size);
+          dCtx.fillStyle = '#facc15';
+          dCtx.fillRect(screenX - size / 6, 198 - size / 3, size / 8, size / 8);
+          dCtx.fillRect(screenX + size / 14, 198 - size / 3, size / 8, size / 8);
+        }
+
+        if (shootFlash > 0) {
+          shootFlash--; dCtx.fillStyle = '#fef08a';
+          dCtx.beginPath(); dCtx.arc(338, 285, 34, 0, Math.PI * 2); dCtx.fill();
+        }
+        dCtx.fillStyle = '#111827'; dCtx.fillRect(318, 295, 40, 100);
+        dCtx.fillStyle = '#4b5563'; dCtx.fillRect(324, 295, 12, 90); dCtx.fillRect(340, 295, 12, 90);
+      }
+      requestAnimationFrame(loopDoom);
+    }
+    loopDoom();
+
+    const sCanvas = document.getElementById('snake-canvas'), sCtx = sCanvas.getContext('2d');
+    let snake = [{x: 8, y: 8}], sDir = {x: 1, y: 0}, food = {x: 12, y: 10}, sScore = 0;
+    function resetSnake() { snake = [{x: 8, y: 8}]; sDir = {x: 1, y: 0}; sScore = 0; document.getElementById('snake-score').innerText = 0; }
+    window.addEventListener('keydown', e => {
+      if (document.getElementById('win-snake').style.display !== 'flex') return;
+      if (e.key === 'ArrowUp' && sDir.y === 0) sDir = {x: 0, y: -1};
+      if (e.key === 'ArrowDown' && sDir.y === 0) sDir = {x: 0, y: 1};
+      if (e.key === 'ArrowLeft' && sDir.x === 0) sDir = {x: -1, y: 0};
+      if (e.key === 'ArrowRight' && sDir.x === 0) sDir = {x: 1, y: 0};
+    });
+    setInterval(() => {
+      if (document.getElementById('win-snake').style.display !== 'flex') return;
+      const head = { x: (snake[0].x + sDir.x + 18) % 18, y: (snake[0].y + sDir.y + 17) % 17 };
+      snake.unshift(head);
+      if (head.x === food.x && head.y === food.y) {
+        sScore += 10; document.getElementById('snake-score').innerText = sScore;
+        food = { x: Math.floor(Math.random() * 18), y: Math.floor(Math.random() * 17) };
+      } else snake.pop();
+      sCtx.fillStyle = '#000'; sCtx.fillRect(0, 0, 360, 340);
+      sCtx.fillStyle = '#ef4444'; sCtx.fillRect(food.x * 20, food.y * 20, 18, 18);
+      sCtx.fillStyle = '#4ade80'; snake.forEach(p => sCtx.fillRect(p.x * 20, p.y * 20, 18, 18));
+    }, 130);
+    function downloadWord() {
+      const htmlContent = "<html><head><meta charset='utf-8'></head><body>" + document.getElementById('word-content').innerHTML + "</body></html>";
+      const blob = new Blob([htmlContent], { type: 'application/msword;charset=utf-8' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'Урок_FEDOR_OS.doc'; a.click();
+      showToast('📘 Документ Word сохранён (.doc)!');
+    }
+
+    function calcExcel(mode) {
+      const nums = Array.from(document.querySelectorAll('#excel-grid .num')).map(i => Number(i.value) || 0);
+      const sum = nums.reduce((a, b) => a + b, 0);
+      if (mode === 'sum') document.getElementById('excel-result').innerText = 'Сумма: ' + sum;
+      else document.getElementById('excel-result').innerText = 'Среднее: ' + (sum / nums.length).toFixed(2);
+    }
+    function clearExcel() {
+      document.querySelectorAll('#excel-grid .num').forEach(i => i.value = 0);
+      document.getElementById('excel-result').innerText = '';
+    }
+
+    const slides = [
+      { title: 'Тема урока: Операционные системы', text: 'Нажмите «Показ слайдов», чтобы развернуть презентацию на весь экран.', bg: '#ffffff' },
+      { title: 'Возможности FEDOR / OS', text: 'WPS Office, Word, Excel, PowerPoint, Paint, DOOM 3D и доступ к диску C: и флешкам.', bg: '#fef9c3' },
+      { title: 'Спасибо за внимание!', text: 'Разработчик системы: Фёдор Оз 🙂', bg: '#e0f2fe' }
+    ];
+    let curSlide = 0;
+    function saveCurrentSlide() {
+      slides[curSlide].title = document.getElementById('ppt-title').value;
+      slides[curSlide].text = document.getElementById('ppt-text').value;
+    }
+    function loadSlide(idx) {
+      document.getElementById('ppt-title').value = slides[idx].title;
+      document.getElementById('ppt-text').value = slides[idx].text;
+      document.getElementById('ppt-slide-box').style.background = slides[idx].bg;
+      document.getElementById('ppt-bg-color').value = slides[idx].bg;
+      document.getElementById('slide-num').innerText = `Слайд ${idx + 1} из ${slides.length}`;
+    }
+    function changeSlide(d) { saveCurrentSlide(); curSlide = (curSlide + d + slides.length) % slides.length; loadSlide(curSlide); }
+    function addNewSlide() {
+      saveCurrentSlide();
+      slides.push({ title: 'Новый слайд ' + (slides.length + 1), text: 'Текст слайда...', bg: '#ffffff' });
+      curSlide = slides.length - 1; loadSlide(curSlide);
+    }
+    function changeSlideBg(color) { slides[curSlide].bg = color; document.getElementById('ppt-slide-box').style.background = color; }
+    function startSlideShow() { document.getElementById('ppt-slide-box').classList.add('fullscreen-show'); document.getElementById('exit-show-btn').style.display = 'block'; }
+    function exitSlideShow() { document.getElementById('ppt-slide-box').classList.remove('fullscreen-show'); document.getElementById('exit-show-btn').style.display = 'none'; }
+
+    const pCanvas = document.getElementById('paint-canvas'), pCtx = pCanvas.getContext('2d');
+    pCtx.fillStyle = '#ffffff'; pCtx.fillRect(0, 0, pCanvas.width, pCanvas.height);
+    let painting = false, paintTool = 'brush';
+    function setPaintTool(t) { paintTool = t; }
+    pCanvas.addEventListener('mousedown', () => painting = true);
+    pCanvas.addEventListener('mouseup', () => { painting = false; pCtx.beginPath(); });
+    pCanvas.addEventListener('mousemove', e => {
+      if (!painting) return;
+      const r = pCanvas.getBoundingClientRect();
+      pCtx.lineWidth = document.getElementById('paint-size').value;
+      pCtx.lineCap = 'round';
+      pCtx.strokeStyle = paintTool === 'eraser' ? '#ffffff' : document.getElementById('paint-color').value;
+      pCtx.lineTo(e.clientX - r.left, e.clientY - r.top);
+      pCtx.stroke(); pCtx.beginPath(); pCtx.moveTo(e.clientX - r.left, e.clientY - r.top);
+    });
+    function clearPaint() { pCtx.fillStyle = '#ffffff'; pCtx.fillRect(0, 0, pCanvas.width, pCanvas.height); }
+    function savePaintImage() {
+      const a = document.createElement('a'); a.href = pCanvas.toDataURL('image/png'); a.download = 'Рисунок_FEDOR_OS.png'; a.click();
+      showToast('🎨 Рисунок сохранён (.png)!');
+    }
+
+    let userFolders = JSON.parse(localStorage.getItem('fedor_oz_folders') || '[{"id":1,"name":"Материалы урока","files":[{"name":"конспект.txt","content":"Файлы для урока в FEDOR / OS"}]}]');
+    let currentFolderId = null, currentFileIdx = null;
+    function saveFolders() { localStorage.setItem('fedor_oz_folders', JSON.stringify(userFolders)); renderDesktopFolders(); }
+    function renderDesktopFolders() {
+      document.querySelectorAll('.user-folder-icon').forEach(el => el.remove());
+      const grid = document.getElementById('desktop-icons');
+      userFolders.forEach(f => {
+        const div = document.createElement('div'); div.className = 'icon user-folder-icon';
+        div.ondblclick = () => openFolder(f.id);
+        div.innerHTML = `<div class="icon-img" style="background:#d97706;">📁</div><span>${f.name}</span>`;
+        grid.appendChild(div);
+      });
+    }
+    function createFolderPrompt() {
+      const name = prompt('Название папки:', 'Папка ' + (userFolders.length + 1));
+      if (!name || !name.trim()) return;
+      userFolders.push({ id: Date.now(), name: name.trim(), files: [] }); saveFolders();
+    }
+    function openFolder(id) {
+      currentFolderId = id; currentFileIdx = null;
+      document.getElementById('file-editor-box').style.display = 'none';
+      const folder = userFolders.find(f => f.id === id); if (!folder) return;
+      document.getElementById('folder-win-title').innerText = '📁 ' + folder.name;
+      renderFolderFiles(folder); openWin('win-folder');
+    }
+    function renderFolderFiles(folder) {
+      const list = document.getElementById('folder-files-list');
+      if (!folder.files.length) { list.innerHTML = '<p style="color:#64748b; font-size:13px;">Папка пуста.</p>'; return; }
+      list.innerHTML = '';
+      folder.files.forEach((file, idx) => {
+        const row = document.createElement('div'); row.className = 'file-row';
+        row.innerHTML = `<span>📄 <b>${file.name}</b></span><div><button class="btn" onclick="editFile(${idx})">Открыть</button><button class="btn btn-red" onclick="deleteFile(${idx})">✕</button></div>`;
+        list.appendChild(row);
+      });
+    }
+    function createFileInFolder() {
+      const folder = userFolders.find(f => f.id === currentFolderId); if (!folder) return;
+      const fname = prompt('Имя файла:', 'урок.txt'); if (!fname || !fname.trim()) return;
+      folder.files.push({ name: fname.trim(), content: 'Текст файла в FEDOR / OS\n' }); saveFolders(); renderFolderFiles(folder);
+    }
+    function editFile(idx) {
+      const folder = userFolders.find(f => f.id === currentFolderId); if (!folder) return;
+      currentFileIdx = idx;
+      document.getElementById('editing-file-name').innerText = 'Файл: ' + folder.files[idx].name;
+      document.getElementById('editing-file-text').value = folder.files[idx].content;
+      document.getElementById('file-editor-box').style.display = 'block';
+    }
+    function saveEditedFile() {
+      const folder = userFolders.find(f => f.id === currentFolderId); if (!folder || currentFileIdx === null) return;
+      folder.files[currentFileIdx].content = document.getElementById('editing-file-text').value; saveFolders(); showToast('💾 Файл сохранён!');
+    }
+    function deleteFile(idx) {
+      const folder = userFolders.find(f => f.id === currentFolderId); if (!folder) return;
+      folder.files.splice(idx, 1); document.getElementById('file-editor-box').style.display = 'none'; saveFolders(); renderFolderFiles(folder);
+    }
+    function renameCurrentFolder() {
+      const folder = userFolders.find(f => f.id === currentFolderId); if (!folder) return;
+      const newName = prompt('Новое имя:', folder.name);
+      if (newName && newName.trim()) { folder.name = newName.trim(); document.getElementById('folder-win-title').innerText = '📁 ' + folder.name; saveFolders(); }
+    }
+    function deleteCurrentFolder() { userFolders = userFolders.filter(f => f.id !== currentFolderId); closeWin('win-folder'); saveFolders(); }
+    renderDesktopFolders();
+    const webview = document.getElementById('google-webview');
+    const urlInput = document.getElementById('browser-url-input');
+    function navigateBrowser() {
+      let val = urlInput.value.trim(); if (!val) return;
+      if (!val.startsWith('http://') && !val.startsWith('https://')) {
+        val = (val.includes('.') && !val.includes(' ')) ? 'https://' + val : 'https://google.com' + encodeURIComponent(val);
+      }
+      webview.src = val;
+    }
+    function goGoogleHome() { urlInput.value = 'https://google.com'; webview.src = 'https://google.com'; }
+    webview.addEventListener('did-navigate', e => { urlInput.value = e.url; });
+
+    function execLinuxCmd() {
+      const inp = document.getElementById('term-input'), out = document.getElementById('term-output'), raw = inp.value.trim();
+      if (!raw) return;
+      out.innerHTML += `<div style="color:#f472b6;">fedor@os:~$ ${raw}</div>`;
+      const parts = raw.split(' '), cmd = parts[0].toLowerCase();
+      if (cmd === 'help') out.innerHTML += 'Команды: help, ls, mkdir [имя], neofetch, clear<br>';
+      else if (cmd === 'ls') out.innerHTML += userFolders.map(f => '📁 ' + f.name).join(' &nbsp; ') + '<br>';
+      else if (cmd === 'mkdir' && parts[1]) { userFolders.push({ id: Date.now(), name: parts[1], files: [] }); saveFolders(); out.innerHTML += `Папка '${parts[1]}' создана.<br>`; }
+      else if (cmd === 'neofetch') out.innerHTML += '<pre style="color:#38bdf8;">OS: FEDOR / OS Ultimate\nModules: DOOM 3D, Minesweeper Flags, WPS, Office, Drive Explorer</pre>';
+      else if (cmd === 'clear') out.innerHTML = '';
+      else out.innerHTML += `Неизвестная команда: ${cmd}<br>`;
+      inp.value = ''; out.scrollTop = out.scrollHeight;
+    }
+
+    function runIdeCode() {
+      const out = document.getElementById('ide-out'); out.innerHTML = '';
+      const log = msg => { out.innerHTML += `<div>&gt; ${msg}</div>`; };
+      try { new Function('log', document.getElementById('ide-code').value)(log); }
+      catch (err) { out.innerHTML += `<div style="color:#ff5555;">Ошибка: ${err.message}</div>`; }
+    }
+
+    const canvas = document.getElementById('temple-canvas'), ctx = canvas.getContext('2d'), hud = document.getElementById('temple-hud');
+    let currentGame = 'egypt', gameScore = 0;
+    const keys = {};
+    window.addEventListener('keydown', e => { keys[e.key] = true; if (e.key === ' ' && currentGame === 'xcaliber') lasers.push({ x: playerX, z: 1 }); });
+    window.addEventListener('keyup', e => keys[e.key] = false);
+
+    let camX = 0, camZ = 0, camYaw = 0, playerX = 0;
+    let pyramids = Array.from({length: 10}, () => ({ x: (Math.random()-0.5)*24, z: 4 + Math.random()*24 }));
+    let enemies = Array.from({length: 7}, () => ({ x: (Math.random()-0.5)*14, y: (Math.random()-0.5)*4, z: 12 + Math.random()*18 }));
+    let lasers = [];
+    let trees = Array.from({length: 18}, () => ({ x: (Math.random()-0.5)*16, z: 3 + Math.random()*25 }));
+    let castleTargets = Array.from({length: 5}, () => ({ x: 80 + Math.random()*500, y: 80 + Math.random()*200, r: 22 }));
+
+    canvas.addEventListener('mousedown', e => {
+      if (currentGame !== 'castle') return;
+      const rect = canvas.getBoundingClientRect(), mx = e.clientX - rect.left, my = e.clientY - rect.top;
+      castleTargets.forEach(t => { if (Math.hypot(mx - t.x, my - t.y) < t.r + 8) { gameScore += 10; t.x = 60 + Math.random()*530; t.y = 60 + Math.random()*230; } });
+    });
+
+    function selectTempleGame(name, btn) {
+      currentGame = name; gameScore = 0; camX = 0; camZ = 0; camYaw = 0; playerX = 0;
+      document.querySelectorAll('.t-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active');
+    }
+    function project3D(x, y, z) { return z <= 0.2 ? null : [328 + (x / z) * 320, 175 + (y / z) * 320]; }
+    function loopTempleGames() {
+      if (document.getElementById('win-temple').style.display === 'flex') {
+        if (currentGame === 'egypt') {
+          if (keys['ArrowLeft']) camYaw -= 0.04; if (keys['ArrowRight']) camYaw += 0.04;
+          if (keys['ArrowUp']) { camX += Math.sin(camYaw)*0.18; camZ += Math.cos(camYaw)*0.18; }
+          if (keys['ArrowDown']) { camX -= Math.sin(camYaw)*0.18; camZ -= Math.cos(camYaw)*0.18; }
+          ctx.fillStyle = '#55ffff'; ctx.fillRect(0, 0, 656, 175); ctx.fillStyle = '#ffff55'; ctx.fillRect(0, 175, 656, 175);
+          pyramids.forEach(p => {
+            const dx = p.x - camX, dz = p.z - camZ;
+            if (Math.hypot(dx, dz) < 1.5) { gameScore++; p.x = camX + (Math.random()-0.5)*26; p.z = camZ + 10 + Math.random()*16; }
+            const rx = dx*Math.cos(-camYaw) - dz*Math.sin(-camYaw), rz = dx*Math.sin(-camYaw) + dz*Math.cos(-camYaw);
+            const top = project3D(rx, -1.5, rz), b1 = project3D(rx-1.2, 0.8, rz-1.2), b2 = project3D(rx+1.2, 0.8, rz-1.2), b3 = project3D(rx, 0.8, rz+1.2);
+            if (top && b1 && b2 && b3) {
+              ctx.strokeStyle = '#aa5500'; ctx.lineWidth = 2; ctx.beginPath();
+              ctx.moveTo(top[0], top[1]); ctx.lineTo(b1[0], b1[1]); ctx.moveTo(top[0], top[1]); ctx.lineTo(b2[0], b2[1]);
+              ctx.moveTo(top[0], top[1]); ctx.lineTo(b3[0], b3[1]); ctx.moveTo(b1[0], b1[1]); ctx.lineTo(b2[0], b2[1]); ctx.lineTo(b3[0], b3[1]); ctx.closePath(); ctx.stroke();
+            }
+          });
+          hud.innerText = `AfterEgypt 3D: [← → ↑ ↓] | Найдено: ${gameScore}`;
+        } else if (currentGame === 'xcaliber') {
+          if (keys['ArrowLeft']) playerX -= 0.15; if (keys['ArrowRight']) playerX += 0.15;
+          ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, 656, 350);
+          enemies.forEach(en => {
+            en.z -= 0.14; if (en.z < 0.5) { en.z = 24; en.x = (Math.random()-0.5)*14; }
+            const p = project3D(en.x - playerX, en.y, en.z);
+            if (p) { const r = Math.max(4, 24 / en.z); ctx.strokeStyle = '#ff5555'; ctx.lineWidth = 2; ctx.strokeRect(p[0]-r, p[1]-r, r*2, r*2); }
+          });
+          lasers.forEach((l, idx) => {
+            l.z += 0.6; const p = project3D(l.x - playerX, 0.3, l.z);
+            if (p) { ctx.fillStyle = '#55ff55'; ctx.fillRect(p[0]-3, p[1]-3, 6, 14); }
+            enemies.forEach(en => { if (Math.abs(en.z - l.z) < 1.2 && Math.abs(en.x - l.x) < 1.3) { gameScore += 100; en.z = 25; en.x = (Math.random()-0.5)*14; } });
+            if (l.z > 26) lasers.splice(idx, 1);
+          });
+          hud.innerText = `X-Caliber 3D: [← →] Полёт | [Пробел] Лазер | Счёт: ${gameScore}`;
+        } else if (currentGame === 'ski') {
+          if (keys['ArrowLeft']) playerX -= 0.14; if (keys['ArrowRight']) playerX += 0.14;
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 656, 350);
+          trees.forEach(t => {
+            t.z -= 0.2; if (t.z < 0.4) { t.z = 24; t.x = playerX + (Math.random()-0.5)*16; gameScore++; }
+            const p = project3D(t.x - playerX, 0.6, t.z);
+            if (p) { const h = 45 / t.z; ctx.fillStyle = '#00aa00'; ctx.beginPath(); ctx.moveTo(p[0], p[1]-h); ctx.lineTo(p[0]-h*0.6, p[1]); ctx.lineTo(p[0]+h*0.6, p[1]); ctx.fill(); }
+          });
+          hud.innerText = `BlackDiamond 3D: [← →] Слалом | Дистанция: ${gameScore} м`;
+        } else if (currentGame === 'varoom') {
+          if (keys['ArrowLeft']) playerX -= 0.12; if (keys['ArrowRight']) playerX += 0.12; gameScore++;
+          ctx.fillStyle = '#0000aa'; ctx.fillRect(0, 0, 656, 175); ctx.fillStyle = '#00aa00'; ctx.fillRect(0, 175, 656, 175);
+          const lTop = project3D(-1.5 - playerX, 0, 20), rTop = project3D(1.5 - playerX, 0, 20), lBot = project3D(-3.5 - playerX, 0.8, 1), rBot = project3D(3.5 - playerX, 0.8, 1);
+          if (lTop && rTop && lBot && rBot) { ctx.fillStyle = '#555555'; ctx.beginPath(); ctx.moveTo(lTop[0], 175); ctx.lineTo(rTop[0], 175); ctx.lineTo(rBot[0], 350); ctx.lineTo(lBot[0], 350); ctx.fill(); }
+          hud.innerText = `Varoom 3D: [← →] Гонки | Очки: ${gameScore}`;
+        } else if (currentGame === 'castle') {
+          ctx.fillStyle = '#000080'; ctx.fillRect(0, 0, 656, 350); ctx.fillStyle = '#aaaaaa'; ctx.fillRect(260, 280, 136, 70);
+          castleTargets.forEach(t => {
+            t.y += 0.6; if (t.y > 280) { t.y = 40; t.x = 60 + Math.random()*530; } ctx.fillStyle = '#ff55ff'; ctx.beginPath(); ctx.arc(t.x, t.y, t.r, 0, Math.PI*2); ctx.fill();
+          });
+          hud.innerText = `Castle Defense: Кликай по врагам! | Очки: ${gameScore}`;
+        }
+      }
+      requestAnimationFrame(loopTempleGames);
+    }
+    loopTempleGames();
+
+    function setCustomWallpaper(e) {
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = ev => {
+        document.body.style.backgroundImage = `url(${ev.target.result})`;
+        const art = document.querySelector('.center-art');
+        if (art) art.style.display = 'none';
+      };
+      r.readAsDataURL(f);
+    }
+
+    function resetDefaultWallpaper() {
+      document.body.style.backgroundImage = '';
+      const art = document.querySelector('.center-art');
+      if (art) art.style.display = 'block';
+    }
+
+    setInterval(() => {
+      const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      document.getElementById('clock').innerText = t;
+      document.getElementById('mac-clock').innerText = t;
+    }, 1000);
+  </script>
+</body>
+</html>
